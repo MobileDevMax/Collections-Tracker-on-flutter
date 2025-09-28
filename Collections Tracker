@@ -1,0 +1,179 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(CollectionsApp());
+
+class CollectionsApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Collections Tracker',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: CollectionsHomePage(),
+    );
+  }
+}
+
+class CollectionsHomePage extends StatelessWidget {
+  final List<String> collectionTypes = ['Coins', 'Stamps', 'Comics'];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Collections Tracker'),
+      ),
+      body: ListView.builder(
+        itemCount: collectionTypes.length,
+        itemBuilder: (context, index) {
+          final type = collectionTypes[index];
+          return ListTile(
+            title: Text(type),
+            trailing: Icon(Icons.arrow_forward),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CollectionListPage(collectionType: type),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class CollectionListPage extends StatefulWidget {
+  final String collectionType;
+
+  CollectionListPage({required this.collectionType});
+
+  @override
+  _CollectionListPageState createState() => _CollectionListPageState();
+}
+
+class _CollectionListPageState extends State<CollectionListPage> {
+  List<CollectionItem> items = [];
+
+  void _addItem(CollectionItem item) {
+    setState(() {
+      items.add(item);
+    });
+  }
+
+  void _showAddItemDialog() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AddItemDialog(
+          collectionType: widget.collectionType,
+          onAdd: _addItem,
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.collectionType),
+      ),
+      body: items.isEmpty
+          ? Center(child: Text('No items'))
+          : ListView.builder(
+              itemCount: items.length,
+              itemBuilder: (_, i) {
+                final item = items[i];
+                return ListTile(
+                  title: Text(item.name),
+                  subtitle: Text(item.description),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddItemDialog,
+        child: Icon(Icons.add),
+        tooltip: 'Add Item',
+      ),
+    );
+  }
+}
+
+class AddItemDialog extends StatefulWidget {
+  final String collectionType;
+  final ValueChanged<CollectionItem> onAdd;
+
+  AddItemDialog({required this.collectionType, required this.onAdd});
+
+  @override
+  _AddItemDialogState createState() => _AddItemDialogState();
+}
+
+class _AddItemDialogState extends State<AddItemDialog> {
+  final _formKey = GlobalKey<FormState>();
+
+  String _name = '';
+  String _description = '';
+  String _year = '';
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Add Item (${widget.collectionType})'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Name'),
+                validator: (value) =>
+                    value == null || value.isEmpty ? 'Please enter a name' : null,
+                onSaved: (value) => _name = value ?? '',
+              ),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Description'),
+                onSaved: (value) => _description = value ?? '',
+              ),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Year (optional)'),
+                keyboardType: TextInputType.number,
+                onSaved: (value) => _year = value ?? '',
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          child: Text('Cancel'),
+          onPressed: () => Navigator.pop(context),
+        ),
+        ElevatedButton(
+          child: Text('Add'),
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              _formKey.currentState?.save();
+              final newItem = CollectionItem(
+                name: _name,
+                description: _description + (_year.isNotEmpty ? ' ($_year)' : ''),
+              );
+              widget.onAdd(newItem);
+              Navigator.pop(context);
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class CollectionItem {
+  final String name;
+  final String description;
+
+  CollectionItem({required this.name, required this.description});
+}
